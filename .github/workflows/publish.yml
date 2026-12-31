@@ -18,3 +18,7 @@ jobs:
         uses: Acode-Foundation/publish-plugin@v1
         with:
           api_key: ${{ secrets.ACODE_API_KEY }}
+<<<<<<< HEAD
+=======
+          
+>>>>>>> e7eeca72435879599074639e6f2ff3b7c1945314
