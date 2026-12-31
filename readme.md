@@ -1,6 +1,6 @@
 # Git SCM (Termux) (Beta)
 > **Note:** This plugin is currently in **Beta**. Please report any bugs or issues.
-
+d
 > **Tip:** Restrict the bridge to your projects folder with `node ~/gitbridge.js --allow ~/projects` (or your actual projects path), then restart it.
 
 
