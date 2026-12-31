@@ -1,0 +1,21 @@
+name: Publish Acode Plugin
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package plugin
+        run: zip -r plugin.zip plugin.json main.js icon.png readme.md LICENSE NOTICE assets
+
+      - name: Publish to Acode
+        uses: Acode-Foundation/publish-plugin@v1
+        with:
+          api_key: ${{ secrets.ACODE_API_KEY }}
+          
