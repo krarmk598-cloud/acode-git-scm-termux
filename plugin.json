@@ -1,0 +1,14 @@
+{
+  "id": "com.krar.gitscm",
+  "name": "Git SCM (Termux)",
+  "main": "main.js",
+  "version": "3.4.2",
+  "icon": "icon.png",
+  "readme": "readme.md",
+  "files": ["assets/source_control.svg"],
+  "minVersionCode": 290,
+  "license": "MIT",
+  "keywords": ["Git", "Source Control", "SCM", "Termux"],
+  "price": 0,
+  "author": { "name": "Krar", "github": "krarmk598-cloud" }
+}
