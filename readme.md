@@ -6,9 +6,23 @@
 
 A full Source Control panel for [Acode](https://acode.foundation) that runs the **real `git` inside Termux** through a tiny local helper (`gitbridge.js`). Stage, commit, diff, branch, merge, resolve conflicts, stash, tag, blame and push, all from your phone, with a layout inspired by VS Code.
 
-> **Version 3.4.2** · Bridge **v5** · License MIT · Made by Krar
+> **Version 3.5.0** · Bridge **v6** · License MIT · Made by Krar
 
 ---
+
+## Screenshots
+
+**Source Control panel**
+
+![Source Control panel](https://raw.githubusercontent.com/krarmk598-cloud/acode-git-scm-termux/HEAD/screenshots/source-control.jpg)
+
+**Diff view with syntax colours**
+
+![Diff view with syntax colours](https://raw.githubusercontent.com/krarmk598-cloud/acode-git-scm-termux/HEAD/screenshots/diff.jpg)
+
+**Repository menu**
+
+![Repository menu](https://raw.githubusercontent.com/krarmk598-cloud/acode-git-scm-termux/HEAD/screenshots/menu.jpg)
 
 ## Contents
 1. [How it works](#how-it-works)
@@ -26,7 +40,7 @@ A full Source Control panel for [Acode](https://acode.foundation) that runs the 
 13. [Known limitations](#known-limitations)
 14. [Troubleshooting](#troubleshooting)
 15. [Credits and license](#credits-and-license)
-16. [Appendix: full source of gitbridge.js](#appendix-full-source-of-gitbridgejs-v4)
+16. [Appendix: full source of gitbridge.js](#appendix-full-source-of-gitbridgejs-v6)
 
 ---
 
@@ -44,7 +58,7 @@ Acode itself cannot run programs, so the plugin sends each git command to `gitbr
 | What | Needed |
 |---|---|
 | Acode | A version with plugin support (minVersionCode 290). Tested on **Acode 1.13.10** (CodeMirror editor, canvas renderer). |
-| Bridge | `gitbridge.js` **v5**. This plugin refuses older bridges, because they cannot prove who they are. |
+| Bridge | `gitbridge.js` **v6**. This plugin refuses older bridges, because they cannot prove who they are. |
 | Termux | With `git` and `nodejs` installed (`pkg install git nodejs`). Node 16 or newer. |
 | Storage | The project folder must be inside Termux home (`~`), `/storage/emulated/0` or `/sdcard`. Run `termux-setup-storage` once if you work on shared storage. |
 | Network | Only for push, pull, fetch and clone. |
@@ -72,7 +86,7 @@ The plugin needs this one extra file. Pick **one** way.
 
 **Or one setup command.** Tap **Copy setup command**, paste into Termux and press Enter. It creates the file, checks it is complete, and starts it. If it prints `FAILED`, the paste was cut off: use the save button instead.
 
-**Way A: one paste from this page.** Go to the [appendix](#appendix-full-source-of-gitbridgejs-v5) at the end of this page, copy the **whole** block (from `cat >` down to the last line `GITBRIDGE_EOF`), paste it into Termux and press Enter. The file is created in your home folder.
+**Way A: one paste from this page.** Go to the [appendix](#appendix-full-source-of-gitbridgejs-v6) at the end of this page, copy the **whole** block (from `cat >` down to the last line `GITBRIDGE_EOF`), paste it into Termux and press Enter. The file is created in your home folder.
 
 **Way B: with the editor.**
 ```bash
@@ -282,8 +296,7 @@ Repository menu extras: **Show changes as a list / folder tree**, **Set name and
 | `readme.md` | This document |
 | `LICENSE` | MIT license |
 | `NOTICE` | Credits for code and icons that inspired or are used here |
-| `gitbridge.js` | **Separate download.** The helper you run in Termux (full source in the appendix below) |
-| `gitbridge.js.sha256` | Separate download. The SHA-256 of `gitbridge.js` for checking your copy |
+| `gitbridge.js` | Not a separate download: it is built into the plugin (**Save gitbridge.js** or **Copy setup command**). Source is in the repository |
 
 Files the bridge creates on your phone (all mode 600): `~/.minigit-token` (the token), `~/.minigit-roots` (folders you allowed, only if you use `--allow`) and `~/.minigit-audit.log` (the security log, rotated at 1 MB). A temporary credentials helper exists while a push or pull runs and is deleted when the bridge stops.
 
@@ -291,12 +304,12 @@ Files the bridge creates on your phone (all mode 600): `~/.minigit-token` (the t
 
 | | |
 |---|---|
-| Plugin id / version | `com.krar.gitscm` / 3.2.0 |
-| Bridge protocol | v5. The plugin will not send anything to an older bridge: it cannot prove who it is |
+| Plugin id / version | `com.krar.gitscm` / 3.5.0 |
+| Bridge protocol | v6. The plugin will not send anything to an older bridge: it cannot prove who it is |
 | Bridge | Node 16+, one file, no dependencies, 127.0.0.1 only, default port 8765 |
 | Request limits | 2 MB request body, 20 MB git output, timeouts 30 s (local), 120 s (network), 300 s (clone) |
 | Concurrency | 8 git processes at once, 64 queued, then HTTP 503 "busy" |
-| Git commands used | status, diff, log, show, branch, switch, checkout, add, restore, reset, commit, push, pull, fetch, stash, remote, merge, tag, config, clone, init, rm, mv, clean, for-each-ref, rev-list, ls-files, cat-file, show-ref, describe, blame, revert, cherry-pick, rev-parse, apply |
+| Git commands used | status, diff, log, show, branch, switch, checkout, add, restore, reset, commit, push, pull, fetch, stash, remote, merge, tag, config, clone, init, rm, clean, for-each-ref, blame, revert, cherry-pick, rev-parse, apply |
 | Syntax colours | js, ts, jsx, tsx, py, html, xml, svg, vue, css, scss, json, sh, go, rs, java, kt, c, cpp |
 | List sizes | First 120 rows in list view (then "Show more"), tree view above 150 changes, history 40 commits per page, blame 400 lines per page, diff 700 rows per page |
 | Diff views | Unified and side by side, word-level marks, per-hunk actions |
@@ -308,7 +321,7 @@ Files the bridge creates on your phone (all mode 600): `~/.minigit-token` (the t
 **Goal:** your projects stay on your phone, and nothing but you can use the bridge. The protections, in the order a request meets them:
 
 1. **Local only.** The bridge listens on `127.0.0.1`. The `Host` header is checked.
-2. **The bridge proves who it is.** Before the plugin sends the token or any credentials, the program on the port must answer a fresh random challenge with an HMAC that only a bridge knowing the token (and this port) can make. If another app grabbed the port while your bridge was off, it fails the check and receives **nothing**: no token, no commands, no passwords. A relay to the real bridge on another port fails too, because the proof is tied to the port. The plugin also refuses bridges older than v5, so a fake cannot pretend to be an old one.
+2. **The bridge proves who it is.** Before the plugin sends the token or any credentials, the program on the port must answer a fresh random challenge with an HMAC that only a bridge knowing the token (and this port) can make. If another app grabbed the port while your bridge was off, it fails the check and receives **nothing**: no token, no commands, no passwords. A relay to the real bridge on another port fails too, because the proof is tied to the port. The plugin also refuses bridges older than v6, so a fake cannot pretend to be an old one.
 3. **Token on every request** (128-bit random, stored in `~/.minigit-token` with mode 600, compared in constant time). Wrong tokens are **logged, slowed down more and more, and reported in Termux** after 5 tries in a minute. A correct token is never slowed.
 4. **Only the folders you allow.** With `node gitbridge.js --allow <folder>` the bridge works only inside those folders (a typo in the list allows nothing, never everything). Without it: your home folder and shared storage. Either way **secret folders are never reachable**: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.config/gh`, `~/.git-credentials`, `~/.netrc` and the bridge's own token, roots and log files.
 5. **A fixed list of git commands and options**, started without a shell (see the reference). `diff --no-index` only reads files inside the repository; `apply` only takes a patch on standard input, and git itself refuses paths outside the repo and inside `.git`.
@@ -343,7 +356,7 @@ MINIGIT_ROOTS=~/a:~/b node gitbridge.js      allowed folders for this run (also 
 
 | Request | Token | Answer |
 |---|---|---|
-| `GET /health` | no | `{ "ok": true, "version": 5 }` |
+| `GET /health` | no | `{ "ok": true, "version": 6 }` |
 | `GET /identity?nonce=<hex>` | no | `{ "proof": hex }` = HMAC-SHA-256 of `minigit-bridge-v1:<port>:<nonce>` keyed with the token |
 | `GET /info` | yes | `{ version, home, restricted, roots, sha256 }` |
 | `GET /audit?n=100` | yes | `{ lines: [ … ] }`, newest first (max 500) |
@@ -362,28 +375,28 @@ MINIGIT_ROOTS=~/a:~/b node gitbridge.js      allowed folders for this run (also 
 
 Answer: `{ "code": 0, "stdout": "...", "stderr": "..." }` where `code` is git's exit code. Errors come as `{ "error": "..." }` with status 400 (rejected by the rules), 401 (bad token, delayed after repeated failures), 403 (bad host), 404, 500 (git missing) or 503 (busy).
 
-### Allowed commands
+### Allowed commands and options
 
-`rev-parse status diff log show branch switch checkout add restore reset commit push pull fetch stash remote merge tag config clone init rm mv clean for-each-ref rev-list ls-files cat-file show-ref describe blame revert cherry-pick apply`
-
-### Forbidden options (in any command)
-
-`--config` `--config-env` `--exec-path` `--upload-pack` `--receive-pack` `--exec` `--output` `--ext-diff` `--open-files-in-pager` `--template` `--separate-git-dir` `--git-dir` `--work-tree` `--paginate` `--edit` `--repo`
+Each command has its own allow list in `gitbridge.js` (`POLICY`). An option must match exactly: shortened names (`--upload-pac`), attached values (`-F<file>`) and anything not listed are refused.
 
 ### Extra rules
 
-- `clone`: `-c` and `-u` (also inside bundles like `-qc`) are refused; the target folder must be allowed.
-- `clean`: only `-f` / `-fd`, never `-x` / `-X`, and only with explicit paths after `--`.
-- `remote`: only add, remove/rm, rename, set-url, get-url, show, prune.
-- `config`: reads are free; writes only for `user.name`, `user.email`, `pull.rebase`, `init.defaultbranch`, `safe.directory`.
-- `apply`: flags `--cached`, `-R`/`--reverse`, `--whitespace=nowarn`, `--recount`, `--unidiff-zero`, `--check`, `-`; the patch must be sent as `input` (max 2 MB). `input` is refused for every other command.
-- `diff --no-index`: both files must be inside the repository folder (or `/dev/null`).
-- `push`, `pull`, `fetch`: the remote must be the **name** of a configured remote (never a URL or a path).
-- Transport helpers such as `ext::` are refused in URLs; allowed protocols: http, https, ssh, git, file.
-- Paths: every path argument must resolve inside an allowed folder, and never inside a secret folder (see the security model).
-- Environment given to git: `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0`, `GIT_EDITOR=true`, `GIT_SSH_COMMAND="ssh -o BatchMode=yes"`.
+- `clone` and `remote add` / `set-url`: only `https://`, `http://`, `ssh://`, `git://` and `user@host:path` addresses. No local paths or `file://`.
+- `push`, `pull`, `fetch`: the remote must be the **name** of a configured remote.
+- `diff` and `apply` work only in the top folder of a repository; `diff --no-index` only compares `/dev/null` with one file inside it.
+- `clean`: only `-f` / `-fd`, with explicit paths after `--`.
+- `config`: writes only `user.name`, `user.email`, `pull.rebase`, `init.defaultbranch`, `safe.directory`.
+- No `..`, no pathspec magic or wildcards, no `rev:path`. Every path must be inside an allowed folder and outside secret folders.
+- Git does not work directly in your Termux home folder (or above it), because it holds secrets. Use a project folder.
+- HTTPS credentials are given only to the exact host git asks for, and only over `https`.
 
 ## Changelog
+
+### 3.5.0 (needs bridge v6)
+- Security: per-command allow list for git options; option values can no longer read files.
+- Security: exact host matching for HTTPS credentials (https only).
+- Security: local addresses are refused for clone and remotes; git cannot work directly in the home folder.
+- Older bridges are refused. Open screens are closed when the plugin is disabled.
 
 ### 3.4.2
 - Fixed: saving, opening and editing files in a Termux folder failed with `SecurityException ... is not a descendant` (save gitbridge.js, conflict resolver, Add to .gitignore, Open file).
@@ -434,7 +447,6 @@ Answer: `{ "code": 0, "stdout": "...", "stderr": "..." }` where `code` is git's 
 - **Swipe left** may also try to close Acode's sidebar on some builds. If it bothers you, turn off **Swipe on rows**.
 - The **conflict resolver** and **Add to .gitignore** write files through Acode's file API. If that fails you get a message with the reason.
 - **Editor change markers** are experimental.
-- Hunk staging needs bridge v4. With an older bridge everything else works.
 - Submodules, interactive rebase and partial staging by single lines are not supported.
 - The bridge has to be started by you in Termux (Android does not allow plugins to start it).
 
@@ -443,7 +455,7 @@ Answer: `{ "code": 0, "stdout": "...", "stderr": "..." }` where `code` is git's 
 | Problem | What to do |
 |---|---|
 | "The Git bridge is not running" | In Termux run `node gitbridge.js`. Check the port in Settings. |
-| "Your gitbridge.js is too old" | Replace `gitbridge.js` with the v5 file from this package and restart it. |
+| "Your gitbridge.js is too old" | Replace `gitbridge.js` with the v6 file and restart it. |
 | "did not prove that it knows your token" | The token is wrong (copy it again from Termux) or another app is using the port. Nothing was sent. Stop the other app or change the port on both sides. |
 | "is not in the bridge's allowed folders" | Run the command shown in the panel (`node gitbridge.js --allow "<folder>"`), restart the bridge, tap Try again. |
 | "Bad token" | Copy the token again from Termux (`cat ~/.minigit-token`) and paste it in **Bridge token…**. |
@@ -458,23 +470,25 @@ Answer: `{ "code": 0, "stdout": "...", "stderr": "..." }` where `code` is git's 
 
 ## Credits and license
 
+Source code: https://github.com/krarmk598-cloud/acode-git-scm-termux
+
 MIT License, Copyright (c) 2026 Krar. See `LICENSE`.
 
-The layout and feature set were inspired by the Acode Git plugin by Diki Djatar (MIT), which is itself derived from the Visual Studio Code Git extension (MIT, Microsoft). Icons are VS Code codicons (MIT, Microsoft). Syntax colours follow the VS Code Dark+ and Light+ palettes.
+The layout and feature set were inspired by the Acode Git plugin by Diki Djatar (MIT), which is itself derived from the Visual Studio Code Git extension (MIT, Microsoft). Icons are VS Code codicons ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Microsoft). Syntax colours follow the VS Code Dark+ and Light+ palettes.
 
 ---
 
-## Appendix: full source of gitbridge.js (v5)
+## Appendix: full source of gitbridge.js (v6)
 
 Copy the **whole** block and paste it into Termux, then press Enter. It writes the file `~/gitbridge.js`. Start it with `node ~/gitbridge.js`.
 
-SHA-256 of the created file: `9e39b7732f69b0719485753991938e1265b22f0dddc762b346f90532ff367c60`
+SHA-256 of the created file: `27ba4fdc70b8e556fcf6045350bac44622a5e85f37ec9ba18bed18c0fce8dad9`
 
 ````bash
 cat > ~/gitbridge.js << 'GITBRIDGE_EOF'
 #!/usr/bin/env node
 /*
- * Git bridge v5 — runs in Termux, zero dependencies.
+ * Git bridge v6 — runs in Termux, zero dependencies.
  *   node gitbridge.js                 start (prints the token)
  *   node gitbridge.js --new-token     create a fresh token, then start
  *   node gitbridge.js --allow <dir>   only work inside the folders you allow (can be repeated)
@@ -485,8 +499,8 @@ cat > ~/gitbridge.js << 'GITBRIDGE_EOF'
  *   /health    reveals the version only
  *   /identity  proves to the plugin that this really is your bridge (it knows the token, and the proof is tied to this port)
  *              without revealing the token
- * Git is started with execFile (no shell), from an allow-listed folder, with a fixed list of
- * sub-commands. Every command is written to ~/.minigit-audit.log.
+ * Git is started with execFile (no shell), from an allow-listed folder. Each sub-command has its own
+ * list of allowed options; everything else is refused. Every command is written to ~/.minigit-audit.log.
  */
 "use strict";
 const http = require("http");
@@ -496,7 +510,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { execFile } = require("child_process");
 
-const VERSION = 5;
+const VERSION = 6;
 const PORT = parseInt(process.env.MINIGIT_PORT || "8765", 10);
 const HOME = os.homedir();
 const TOKEN_FILE = path.join(HOME, ".minigit-token");
@@ -538,133 +552,159 @@ const SENSITIVE = [".ssh", ".gnupg", ".aws", ".kube", ".config/gh", ".git-creden
 })();
 
 /* ---------- command policy ---------- */
-const COMMANDS = new Set([
-  "rev-parse", "status", "diff", "log", "show", "branch", "switch", "checkout",
-  "add", "restore", "reset", "commit", "push", "pull", "fetch", "stash", "remote",
-  "merge", "tag", "config", "clone", "init", "rm", "mv", "clean", "for-each-ref",
-  "rev-list", "ls-files", "cat-file", "show-ref", "describe", "blame", "revert", "cherry-pick",
-  "apply",
-]);
+// Allow list, per command. An option must match EXACTLY: git also accepts shortened long names
+// (--upload-pac) and attached short values (-F<file>), so anything not spelled out here is refused.
+//   f: flags without a value   v: options whose value is the NEXT argument   p: "--name=value" prefixes
+const opt = (f = "", v = "", p = "") => ({ f: f.split(" ").filter(Boolean), v: v.split(" ").filter(Boolean), p: p.split(" ").filter(Boolean) });
+const POLICY = {
+  "rev-parse": opt("-q --verify --show-toplevel"),
+  status: opt("--porcelain=v1 -z -b -uall --ignored=matching"),
+  diff: opt("--no-ext-diff --cached --no-index -U0 --no-color"),
+  log: opt("--topo-order --all -i -F --follow -g -1", "-n", "--format= --skip= --grep= --author="),
+  show: opt("-s --name-status -M -m --first-parent --no-ext-diff", "", "--format="),
+  branch: opt("-d -D -m"),
+  switch: opt("--track --detach", "-c"),
+  checkout: opt("--ours --theirs"),
+  add: opt("-A"),
+  restore: opt("--staged"),
+  reset: opt("--soft --mixed --hard"),
+  commit: opt("--amend --no-edit", "-m"),
+  push: opt("-u --delete"),
+  pull: opt("--no-rebase --rebase --ff-only"),
+  fetch: opt("--all --prune"),
+  stash: opt("-u -p", "-m", "--format="),
+  remote: opt("-v"),
+  merge: opt("--no-edit --abort"),
+  tag: opt("-l -a -d --sort=-creatordate", "-m", "--format="),
+  config: opt("--global --local --get --get-all --list -l --unset --add --show-origin --null -z --get-regexp"),
+  clone: opt(),
+  init: opt(),
+  rm: opt("--cached -r -q"),
+  clean: opt("-f -fd"),
+  "for-each-ref": opt("", "", "--format="),
+  blame: opt("--line-porcelain"),
+  revert: opt("--no-edit --abort"),
+  "cherry-pick": opt("--abort"),
+  apply: opt("--cached -R --reverse --whitespace=nowarn --recount --unidiff-zero --check -"),
+};
 const NETWORK = new Set(["push", "pull", "fetch", "clone"]);
 const SLOW = new Set(["clone"]);
-
-// Never allowed in any command.
-const DENIED = [
-  "--config", "--config-env", "--exec-path", "--upload-pack", "--receive-pack",
-  "--exec", "--output", "--ext-diff", "--open-files-in-pager", "--template",
-  "--separate-git-dir", "--git-dir", "--work-tree", "--paginate", "--edit", "--repo",
-];
 // Allowed to write with `git config`.
 const CONFIG_WRITE_KEYS = new Set(["user.name", "user.email", "pull.rebase", "init.defaultbranch", "safe.directory"]);
 
 function fail(msg) { const e = new Error(msg); e.policy = true; throw e; }
 
-function inRoots(p) {
-  const r = real(p);
-  if (SENSITIVE.some((sec) => r === sec || r.startsWith(sec + path.sep))) return false;
-  return ALLOWED_ROOTS.some((root) => r === root || r.startsWith(root + path.sep));
+const within = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? dir : dir + path.sep);
+// Real path, also for files that do not exist yet: resolve the nearest existing parent.
+function realDeep(p) {
+  try { return fs.realpathSync(p); } catch { const d = path.dirname(p); return d === p ? p : path.join(realDeep(d), path.basename(p)); }
 }
+const allowedReal = (r) => !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
+const inRoots = (p) => allowedReal(realDeep(p));
 
+// A file or ref argument. A final symlink is not followed (git treats it as a link), every parent is.
 function checkPathArg(arg, cwd) {
-  if (arg === "/dev/null") return;
+  if (arg.startsWith(":")) fail("Pathspec magic is not allowed: " + arg);
+  if (arg.split("/").includes("..")) fail("\"..\" is not allowed in paths: " + arg);
   const abs = path.resolve(cwd, arg);
-  if (!inRoots(abs)) fail("Path outside allowed folders: " + arg);
+  const r = path.join(realDeep(path.dirname(abs)), path.basename(abs));
+  if (!allowedReal(r)) fail("Path outside allowed folders: " + arg);
+  return r;
 }
 
-function checkUrl(arg) {
-  if (/^[a-z0-9+.-]+::/i.test(arg)) fail("Transport helpers are not allowed");
-  if (/^(ext|fd)::/i.test(arg)) fail("Transport helpers are not allowed");
+// Only network addresses. A local path or file:// would read repositories outside the allowed folders.
+function checkUrl(u) {
+  const url = /^(https?|ssh|git):\/\/[^-\/]/i.test(u);
+  const scp = /^([A-Za-z0-9_][A-Za-z0-9._-]*@)?[A-Za-z0-9_][A-Za-z0-9.-]*:(?!:|\/\/)/.test(u);
+  if (!url && !scp) fail("Only https, ssh and git addresses are allowed: " + u);
+}
+
+/** Splits the arguments by the command's allow list. */
+function parseArgs(cmd, rest) {
+  const rule = POLICY[cmd];
+  const out = { flags: [], pos: [], paths: [], dashdash: false };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--") { out.dashdash = true; out.paths = rest.slice(i + 1); break; }
+    if (!a.startsWith("-") || (a === "-" && cmd === "apply")) { if (a === "-") out.flags.push(a); else out.pos.push(a); continue; }
+    if (rule.v.includes(a)) {
+      if (++i >= rest.length) fail("Missing value for " + a);
+      if (a === "-n" && !/^[0-9]+$/.test(rest[i])) fail("-n needs a number");
+      out.flags.push(a);
+    } else if (rule.f.includes(a) || rule.p.some((p) => a.startsWith(p))) out.flags.push(a);
+    else fail("Option not allowed for " + cmd + ": " + a);
+  }
+  return out;
 }
 
 function validate(args, cwd) {
   if (!Array.isArray(args) || !args.length || !args.every((a) => typeof a === "string" && !a.includes("\0")))
     fail("Bad arguments");
   const cmd = args[0];
-  if (!COMMANDS.has(cmd)) fail("Command not allowed: " + cmd);
+  if (!Object.prototype.hasOwnProperty.call(POLICY, cmd)) fail("Command not allowed: " + cmd);
+  const parsed = parseArgs(cmd, args.slice(1));
+  const { flags, pos, paths } = parsed;
 
-  const rest = args.slice(1);
-  for (const a of rest) {
-    if (DENIED.some((d) => a === d || a.startsWith(d + "="))) fail("Option not allowed: " + a);
-    // `switch -c` / `log -c` are harmless, but on clone -c sets arbitrary config and -u is --upload-pack.
-    // Short flags can be bundled (-qc), so check every short cluster.
-    if (cmd === "clone" && /^-[A-Za-z]*[cu][A-Za-z]*$/.test(a)) fail("Option not allowed: " + a);
-  }
+  // A repository in (or above) the Termux home folder would expose ~/.ssh and the token through `add -A`.
+  const here = realDeep(cwd);
+  if (!["rev-parse", "clone", "config"].includes(cmd) && SENSITIVE.some((s) => within(s, here)))
+    fail("Git cannot work directly in a folder that holds secrets (such as your home folder). Use a project folder.");
 
-  // After "--" every argument is a path.
-  const dd = rest.indexOf("--");
-  const pathArgs = dd >= 0 ? rest.slice(dd + 1) : [];
-  pathArgs.forEach((p) => checkPathArg(p, cwd));
-
-  // Other arguments that look like filesystem paths.
-  rest.slice(0, dd >= 0 ? dd : undefined).forEach((a) => {
-    if (a.startsWith("-")) return;
-    if (a.startsWith("/") || a.split("/").includes("..")) {
-      if (cmd === "config" || cmd === "show" || cmd === "log" || cmd === "diff") {
-        // refs like "HEAD:../x" are harmless, but absolute paths still must be allowed
-        if (a.startsWith("/")) checkPathArg(a, cwd);
-        return;
-      }
-      checkPathArg(a, cwd);
-    }
-    if (NETWORK.has(cmd) || cmd === "remote") checkUrl(a);
-  });
-
+  if (cmd === "config") { validateConfig(args.slice(1)); return parsed; }
   if (cmd === "clone") {
-    const nonOpt = rest.filter((a) => !a.startsWith("-"));
-    if (nonOpt[1]) checkPathArg(nonOpt[1], cwd);
+    if (pos.length !== 2 || paths.length) fail("clone: an address and a folder name are required");
+    checkUrl(pos[0]);
+    if (!inRoots(path.resolve(cwd, pos[1]))) fail("Path outside allowed folders: " + pos[1]);
+    return parsed;
   }
-
-  if (cmd === "init") {
-    rest.filter((a) => !a.startsWith("-")).forEach((a) => checkPathArg(a, cwd));
-  }
-
-  if (cmd === "config") validateConfig(rest);
-
-  // `diff --no-index` compares plain files, so it could read anything under the allowed roots.
-  // Keep it to files inside the repository folder (a symlink itself is fine: only its target text is shown).
-  if (cmd === "diff" && rest.includes("--no-index")) {
-    const base = real(cwd);
-    for (const a of rest) {
-      if (a.startsWith("-") || a === "/dev/null") continue;
-      const abs = path.resolve(cwd, a);
-      const r = path.join(real(path.dirname(abs)), path.basename(abs));
-      if (r !== base && !r.startsWith(base + path.sep)) fail("diff --no-index: files must be inside the repository folder");
-    }
-  }
-
-  // `apply` only ever reads the patch from stdin (hunk staging / discarding) and takes no paths or other options.
-  if (cmd === "apply") {
-    const okFlags = new Set(["--cached", "-R", "--reverse", "--whitespace=nowarn", "--recount", "--unidiff-zero", "--check", "-"]);
-    for (const a of rest) if (!okFlags.has(a)) fail("apply: option not allowed: " + a);
-    if (!rest.includes("-")) fail("apply: the patch must be sent as input");
-  }
-
-  if (cmd === "clean") {
-    const flags = rest.filter((a) => /^-[a-zA-Z]+$/.test(a)).join("");
-    if (!/f/.test(flags) || /[xX]/.test(flags)) fail("clean: only -f / -fd with explicit paths");
-    if (dd < 0 || !pathArgs.length) fail("clean: explicit paths are required");
-  }
-
+  if (cmd === "init") { if (pos.length || paths.length) fail("init: no arguments allowed"); return parsed; }
   if (cmd === "remote") {
-    const sub = rest.find((a) => !a.startsWith("-"));
-    const okSub = [undefined, "add", "remove", "rm", "rename", "set-url", "get-url", "show", "prune"];
-    if (!okSub.includes(sub)) fail("remote: sub-command not allowed");
+    const sub = pos[0];
+    if (![undefined, "add", "remove", "rm", "rename", "set-url", "get-url", "show", "prune"].includes(sub)) fail("remote: sub-command not allowed");
+    if (paths.length) fail("remote: \"--\" is not allowed");
+    if (sub === "add" || sub === "set-url") {
+      if (pos.length !== 3) fail("remote: a name and an address are required");
+      checkUrl(pos[2]);
+    }
+    return parsed;
   }
+  if (cmd === "stash" && !["push", "pop", "apply", "drop", "list", "show"].includes(pos[0])) fail("stash: sub-command not allowed");
 
-  if (cmd === "reset" && rest.includes("--hard") && dd < 0 && !rest.some((a) => !a.startsWith("-")))
-    return; // `reset --hard` to HEAD is a normal "discard everything"
+  // No "rev:path" (reads any committed file) and no refspecs with ":".
+  for (const a of pos) { if (a.includes(":")) fail("Argument not allowed: " + a); checkPathArg(a, cwd); }
+
+  if (cmd === "diff") {
+    // Outside a repository, or with outside paths, git silently compares arbitrary files.
+    if (!fs.existsSync(path.join(cwd, ".git"))) fail("diff: only in the top folder of a repository");
+    if (pos.some((a) => a !== "HEAD")) fail("diff: file names must come after \"--\"");
+    const noIndex = flags.includes("--no-index");
+    if (noIndex && (paths.length !== 2 || paths[0] !== "/dev/null")) fail("diff --no-index: only /dev/null and one file");
+    for (const p of noIndex ? paths.slice(1) : paths) {
+      if (!within(checkPathArg(p, cwd), here)) fail("diff: files must be inside the repository folder");
+      let st; try { st = fs.lstatSync(path.resolve(cwd, p)); } catch {}
+      if (noIndex && (!st || st.isDirectory() || p.split("/").includes(".git"))) fail("diff --no-index: one normal file is required");
+    }
+    return parsed;
+  }
+  paths.forEach((p) => checkPathArg(p, cwd));
+
+  if (cmd === "apply") {
+    if (!flags.includes("-") || pos.length || paths.length) fail("apply: the patch must be sent as input");
+    if (!fs.existsSync(path.join(cwd, ".git"))) fail("apply: only in the top folder of a repository");
+  }
+  if (cmd === "clean" && (!flags.length || !paths.length || pos.length)) fail("clean: only -f / -fd with explicit paths after \"--\"");
+  return parsed;
 }
 
 function validateConfig(rest) {
   const flags = rest.filter((a) => a.startsWith("-"));
-  const allowedFlags = new Set(["--global", "--local", "--get", "--get-all", "--list", "-l", "--unset", "--add", "--show-origin", "--null", "-z", "--get-regexp"]);
-  for (const f of flags) if (!allowedFlags.has(f)) fail("config: option not allowed: " + f);
   const vals = rest.filter((a) => !a.startsWith("-"));
+  const writing = flags.includes("--unset") || flags.includes("--add");
   const reading = flags.some((f) => ["--get", "--get-all", "--list", "-l", "--get-regexp"].includes(f)) || vals.length < 2;
-  if (reading && !flags.includes("--unset") && !flags.includes("--add")) return;
+  if (reading && !writing) return;
   const key = (vals[0] || "").toLowerCase();
   if (!CONFIG_WRITE_KEYS.has(key)) fail("config: key not allowed: " + vals[0]);
-  if (key === "safe.directory" && vals[1] !== "*" && !inRoots(vals[1] || "")) fail("config: safe.directory outside allowed folders");
+  if (key === "safe.directory" && !inRoots(vals[1] || "/")) fail("config: safe.directory outside allowed folders");
 }
 
 /* ---------- token ---------- */
@@ -716,16 +756,6 @@ function detail(args) {
 
 /* ---------- network commands may only name a configured remote (never a URL or a path) ---------- */
 const REMOTE_CMDS = new Set(["push", "pull", "fetch"]);
-const VALUE_OPTS = new Set(["--depth", "--deepen", "--jobs", "-j", "-o", "--push-option", "--shallow-since", "--shallow-exclude", "--refmap", "--negotiation-tip", "--server-option", "--filter"]);
-function firstPositional(rest) {
-  for (let i = 0; i < rest.length; i++) {
-    const a = rest[i];
-    if (a === "--") return rest[i + 1];
-    if (a.startsWith("-")) { if (VALUE_OPTS.has(a)) i++; continue; }
-    return a;
-  }
-  return undefined;
-}
 function remoteNames(cwd) {
   return new Promise((resolve) => execFile("git", ["remote"], { cwd, timeout: 5000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } },
     (err, out) => resolve(err ? [] : out.split("\n").map((x) => x.trim()).filter(Boolean))));
@@ -746,7 +776,11 @@ function askpassPath() {
 const prompt = process.argv[2] || "";
 let auths = [];
 try { auths = JSON.parse(process.env.MINIGIT_AUTHS || "[]"); } catch {}
-const a = auths.find((x) => prompt.toLowerCase().includes(String(x.host).toLowerCase()));
+// Compare the exact host of the https address git asks about ("github.com.evil.example" is not "github.com").
+const m = /'(https:[^']+)'/.exec(prompt);
+let host = "";
+try { if (m) host = new URL(m[1]).host; } catch {}
+const a = host && auths.find((x) => String(x.host).toLowerCase() === host);
 if (a) process.stdout.write(/username/i.test(prompt) ? a.username : a.password);
 `, { mode: 0o700 });
   askpassPath.file = file;
@@ -791,7 +825,7 @@ async function runGit(data, res) {
     if (!fs.existsSync(cwd) || !inRoots(cwd)) {
       fail("Folder not allowed: " + cwd + (RESTRICTED ? `\nAllow it in Termux with: node gitbridge.js --allow "${cwd}" (then restart the bridge)` : "\nOnly your home folder and shared storage are allowed, and never folders that hold secrets."));
     }
-    validate(args, cwd);
+    const parsed = validate(args, cwd);
     // stdin is only used by `apply`, and then it is required.
     if (args[0] === "apply") {
       if (typeof input !== "string" || !input.length || input.length > MAX_BODY) fail("apply: missing or oversized patch");
@@ -799,7 +833,7 @@ async function runGit(data, res) {
       fail("input is not allowed for " + args[0]);
     }
     if (REMOTE_CMDS.has(args[0])) {
-      const first = firstPositional(args.slice(1));
+      const first = parsed.pos[0];
       if (first !== undefined) {
         const names = await remoteNames(cwd);
         if (!names.includes(first)) fail(`${args[0]}: use the name of a configured remote (${names.join(", ") || "none yet"}), not a URL or a path: ${first}`);
@@ -819,6 +853,8 @@ async function runGit(data, res) {
     GIT_SSH_COMMAND: "ssh -o BatchMode=yes",
     LC_ALL: "C.UTF-8",
   };
+  // File names are taken literally (no wildcards). `stash` takes no paths here and needs git's own pathspecs.
+  if (cmd !== "stash") env.GIT_LITERAL_PATHSPECS = "1";
   if (NETWORK.has(cmd) && Array.isArray(data.auths) && data.auths.length) {
     const auths = data.auths
       .filter((a) => a && typeof a.host === "string" && typeof a.username === "string" && typeof a.password === "string")

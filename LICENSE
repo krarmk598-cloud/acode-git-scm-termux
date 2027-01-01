@@ -23,4 +23,4 @@ SOFTWARE.
 This plugin's layout and feature set were inspired by Acode Git SCM
 (https://github.com/Acode-Foundation/acode-plugin-git, MIT, Diki Djatar), which is
 itself derived from the Visual Studio Code Git extension (MIT, Microsoft Corporation).
-Icons are VS Code codicons (MIT, Microsoft Corporation). See NOTICE.
+Icons are VS Code codicons (CC BY 4.0, Microsoft Corporation). See NOTICE.

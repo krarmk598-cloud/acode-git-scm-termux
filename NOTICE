@@ -1,3 +1,4 @@
 UI layout and feature set inspired by Acode Git SCM (https://github.com/Acode-Foundation/acode-plugin-git, MIT, Diki Djatar),
 itself derived from the Visual Studio Code Git extension (MIT, Copyright (c) Microsoft Corporation).
-Icons: VS Code codicons (MIT, Copyright (c) Microsoft Corporation). Token colors follow the VS Code Dark+ / Light+ palettes.
+Icons: VS Code codicons (CC BY 4.0, Copyright (c) Microsoft Corporation),
+https://github.com/microsoft/vscode-codicons, license: https://creativecommons.org/licenses/by/4.0/. Token colors follow the VS Code Dark+ / Light+ palettes.
