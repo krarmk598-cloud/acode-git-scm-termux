@@ -82,6 +82,12 @@ let bad = 0;
   await no(["clone", URL_, "link/../.config/git"], R); await no(["status"], R + "/link/..");
   await ok(["clone", URL_, "normal"], HOME, [128]);
 
+  // 4. "--" must not carry config values or remote addresses past the checks
+  for (const a of [["config","--","core.hooksPath","-h"],["config","--global","--","core.fsmonitor","-x"],["push","--","https://x.y/z.git"],["pull","--","https://x.y/z.git"],["fetch","--",HOME+"/remote.git"]]) await no(a, R);
+  // 5. nothing is cloned into, or run from, a ".git" folder
+  for (const d of ["z/.git", "z/.GIT", ".git/x", "z/.git/y"]) await no(["clone", URL_, d], R);
+  await no(["status"], R + "/.git"); await no(["config", "--list"], R + "/.git");
+
   console.log("failures:", bad); p.kill();
   process.exitCode = bad ? 1 : 0;
 })();

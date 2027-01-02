@@ -397,6 +397,7 @@ Each command has its own allow list in `gitbridge.js` (`POLICY`). An option must
 - Security: repositories hidden inside a normal folder are refused (`safe.bareRepository=explicit`).
 - Security: hidden folders directly in the home folder cannot be used as a working folder or clone target.
 - Security: `..` is refused in the working folder and clone target.
+- Security: `--` is refused for `config`, `push`, `pull` and `fetch`, and `.git` folders cannot be a clone target or working folder.
 - The bridge now needs **Git 2.38 or newer** and checks it at start.
 
 ### 3.5.0 (needs bridge v6)
@@ -490,7 +491,7 @@ The layout and feature set were inspired by the Acode Git plugin by Diki Djatar 
 
 Copy the **whole** block and paste it into Termux, then press Enter. It writes the file `~/gitbridge.js`. Start it with `node ~/gitbridge.js`.
 
-SHA-256 of the created file: `30f3dd004355c4ba1af5b2b99b915ccb28c8222a33a1001475b8b4b38aeb0ee4`
+SHA-256 of the created file: `804052da63752b48d20d306aa4061b2180619c31b6f42600defb60f47d9092b6`
 
 ````bash
 cat > ~/gitbridge.js << 'GITBRIDGE_EOF'
@@ -617,6 +618,8 @@ const hiddenInHome = (r) => {
 };
 // ".." after a symlink means one thing to path.resolve and another to the system, so it is never accepted.
 const hasDotDot = (p) => p.split("/").includes("..");
+// Nothing may be cloned into, or run from inside, a ".git" folder: whatever lands there is git's own configuration.
+const inDotGit = (p) => realDeep(p).split(path.sep).some((s) => s.toLowerCase() === ".git");
 const allowedReal = (r) => !hiddenInHome(r) && !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
 const inRoots = (p) => allowedReal(realDeep(p));
 
@@ -662,6 +665,8 @@ function validate(args, cwd) {
   if (!Object.prototype.hasOwnProperty.call(POLICY, cmd)) fail("Command not allowed: " + cmd);
   const parsed = parseArgs(cmd, args.slice(1));
   const { flags, pos, paths } = parsed;
+  // After "--", git still reads config values and push/pull/fetch addresses, which would skip the checks below.
+  if (parsed.dashdash && ["config", "push", "pull", "fetch"].includes(cmd)) fail(cmd + ": \"--\" is not allowed");
 
   // A repository in (or above) the Termux home folder would expose ~/.ssh and the token through `add -A`.
   const here = realDeep(cwd);
@@ -673,6 +678,7 @@ function validate(args, cwd) {
     if (pos.length !== 2 || paths.length) fail("clone: an address and a folder name are required");
     checkUrl(pos[0]);
     if (hasDotDot(pos[1])) fail("\"..\" is not allowed in the clone folder: " + pos[1]);
+    if (inDotGit(path.resolve(cwd, pos[1]))) fail("Cloning into a \".git\" folder is not allowed: " + pos[1]);
     if (!inRoots(path.resolve(cwd, pos[1]))) fail("Path outside allowed folders: " + pos[1]);
     return parsed;
   }
@@ -845,6 +851,7 @@ async function runGit(data, res) {
     if (!fs.existsSync(cwd) || !inRoots(cwd)) {
       fail("Folder not allowed: " + cwd + (RESTRICTED ? `\nAllow it in Termux with: node gitbridge.js --allow "${cwd}" (then restart the bridge)` : "\nOnly your home folder and shared storage are allowed, and never folders that hold secrets."));
     }
+    if (inDotGit(cwd)) fail("Git cannot work inside a \".git\" folder");
     const parsed = validate(args, cwd);
     // stdin is only used by `apply`, and then it is required.
     if (args[0] === "apply") {

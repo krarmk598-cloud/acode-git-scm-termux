@@ -121,6 +121,8 @@ const hiddenInHome = (r) => {
 };
 // ".." after a symlink means one thing to path.resolve and another to the system, so it is never accepted.
 const hasDotDot = (p) => p.split("/").includes("..");
+// Nothing may be cloned into, or run from inside, a ".git" folder: whatever lands there is git's own configuration.
+const inDotGit = (p) => realDeep(p).split(path.sep).some((s) => s.toLowerCase() === ".git");
 const allowedReal = (r) => !hiddenInHome(r) && !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
 const inRoots = (p) => allowedReal(realDeep(p));
 
@@ -166,6 +168,8 @@ function validate(args, cwd) {
   if (!Object.prototype.hasOwnProperty.call(POLICY, cmd)) fail("Command not allowed: " + cmd);
   const parsed = parseArgs(cmd, args.slice(1));
   const { flags, pos, paths } = parsed;
+  // After "--", git still reads config values and push/pull/fetch addresses, which would skip the checks below.
+  if (parsed.dashdash && ["config", "push", "pull", "fetch"].includes(cmd)) fail(cmd + ": \"--\" is not allowed");
 
   // A repository in (or above) the Termux home folder would expose ~/.ssh and the token through `add -A`.
   const here = realDeep(cwd);
@@ -177,6 +181,7 @@ function validate(args, cwd) {
     if (pos.length !== 2 || paths.length) fail("clone: an address and a folder name are required");
     checkUrl(pos[0]);
     if (hasDotDot(pos[1])) fail("\"..\" is not allowed in the clone folder: " + pos[1]);
+    if (inDotGit(path.resolve(cwd, pos[1]))) fail("Cloning into a \".git\" folder is not allowed: " + pos[1]);
     if (!inRoots(path.resolve(cwd, pos[1]))) fail("Path outside allowed folders: " + pos[1]);
     return parsed;
   }
@@ -349,6 +354,7 @@ async function runGit(data, res) {
     if (!fs.existsSync(cwd) || !inRoots(cwd)) {
       fail("Folder not allowed: " + cwd + (RESTRICTED ? `\nAllow it in Termux with: node gitbridge.js --allow "${cwd}" (then restart the bridge)` : "\nOnly your home folder and shared storage are allowed, and never folders that hold secrets."));
     }
+    if (inDotGit(cwd)) fail("Git cannot work inside a \".git\" folder");
     const parsed = validate(args, cwd);
     // stdin is only used by `apply`, and then it is required.
     if (args[0] === "apply") {
