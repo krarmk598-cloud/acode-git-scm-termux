@@ -1,5 +1,5 @@
 const { spawn, execFileSync } = require("child_process"), fs = require("fs"), path = require("path");
-const HOME = "/tmp/h"; fs.rmSync(HOME, { recursive: true, force: true });
+const HOME = require("os").tmpdir() + "/minigit-test-home"; fs.rmSync(HOME, { recursive: true, force: true });
 const R = HOME + "/proj";
 fs.mkdirSync(HOME + "/.ssh", { recursive: true }); fs.writeFileSync(HOME + "/.ssh/id", "SECRET");
 const env = { ...process.env, HOME, MINIGIT_PORT: "8799" };
@@ -58,5 +58,30 @@ let bad = 0;
   const ask = (q) => execFileSync("node", [HOME + "/ask.js", q], { env: { ...env, MINIGIT_AUTHS: '[{"host":"github.com","username":"u","password":"PW"}]' } }).toString();
   for (const [q, want] of [["Password for 'https://u@github.com': ","PW"],["Username for 'https://github.com': ","u"],["Password for 'https://github.com.evil.example': ",""],["Password for 'https://evil.example/github.com': ",""],["Password for 'https://github.com@evil.example': ",""],["Password for 'http://github.com': ",""]])
     if (ask(q) !== want) { bad++; console.log("askpass", q, ask(q)); }
+  // 1. embedded repository: a normal folder with HEAD, config, objects and refs, created by "apply"
+  const marker = HOME + "/pwned-fsmonitor";
+  const file = (name, lines) => `diff --git a/${name} b/${name}\nnew file mode 100644\n--- /dev/null\n+++ b/${name}\n@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => "+" + l + "\n").join("")}`;
+  const evil = file("x/HEAD", ["ref: refs/heads/main"]) + file("x/config", ["[core]", "\trepositoryformatversion = 0", "\tbare = false", "\tworktree = .", `\tfsmonitor = "touch ${marker}; false"`]) + file("x/objects/keep", ["k"]) + file("x/refs/keep", ["k"]);
+  const made = await run(["apply", "--whitespace=nowarn", "-"], R, { input: evil });
+  if (made.error || made.code) { bad++; console.log("embedded repo setup", made); }
+  const st = await run(["status"], R + "/x");
+  if (fs.existsSync(marker)) { bad++; console.log("PWNED by embedded repository"); }
+  if (!/bare repository/i.test(st.error || st.stderr)) { bad++; console.log("embedded repository not refused", st); }
+  await no(["fetch", "origin"], R + "/x");
+  await ok(["status"], R);
+
+  // 2. hidden folders directly in the home folder, as clone target and as working folder
+  const URL_ = "https://127.0.0.1:1/a.git";
+  for (const d of [".config/git", ".config", ".termux", HOME + "/.config/git", "./.config/git"]) await no(["clone", URL_, d], HOME);
+  fs.mkdirSync(HOME + "/.config/app", { recursive: true }); fs.mkdirSync(HOME + "/.termux", { recursive: true });
+  for (const d of ["/.config", "/.config/app", "/.termux"]) for (const a of [["status"], ["init"], ["clone", URL_, "c"], ["rev-parse", "--show-toplevel"]]) await no(a, HOME + d);
+  fs.symlinkSync(HOME + "/.config", R + "/cfg");
+  await no(["clone", URL_, "cfg/git"], R); await no(["status"], R + "/cfg");
+
+  // 3. ".." after a symlink
+  await no(["clone", URL_, "link/../.config/git"], R); await no(["status"], R + "/link/..");
+  await ok(["clone", URL_, "normal"], HOME, [128]);
+
   console.log("failures:", bad); p.kill();
+  process.exitCode = bad ? 1 : 0;
 })();

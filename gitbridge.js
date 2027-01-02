@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Git bridge v6 — runs in Termux, zero dependencies.
+ * Git bridge v7 — runs in Termux, zero dependencies.
  *   node gitbridge.js                 start (prints the token)
  *   node gitbridge.js --new-token     create a fresh token, then start
  *   node gitbridge.js --allow <dir>   only work inside the folders you allow (can be repeated)
@@ -20,15 +20,18 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-const { execFile } = require("child_process");
+const { execFile, execFileSync } = require("child_process");
 
-const VERSION = 6;
+const VERSION = 7;
 const PORT = parseInt(process.env.MINIGIT_PORT || "8765", 10);
 const HOME = os.homedir();
 const TOKEN_FILE = path.join(HOME, ".minigit-token");
 const MAX_BODY = 2 * 1024 * 1024;
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+// A folder holding HEAD, config, objects and refs is a repository to git, and its config can run commands.
+// Refuse such repositories unless they are named explicitly (which the bridge never does). Needs Git 2.38+.
+const SAFE_GIT = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "safe.bareRepository", GIT_CONFIG_VALUE_0: "explicit" };
 const ROOTS_FILE = path.join(HOME, ".minigit-roots");
 const AUDIT_FILE = path.join(HOME, ".minigit-audit.log");
 const expandHome = (p) => (p === "~" ? HOME : p.startsWith("~/") ? path.join(HOME, p.slice(2)) : p);
@@ -111,7 +114,14 @@ const within = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? di
 function realDeep(p) {
   try { return fs.realpathSync(p); } catch { const d = path.dirname(p); return d === p ? p : path.join(realDeep(d), path.basename(p)); }
 }
-const allowedReal = (r) => !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
+// Hidden folders directly in the home folder (~/.config, ~/.termux, ...) hold settings that can run commands.
+const hiddenInHome = (r) => {
+  const first = path.relative(real(HOME), r).split(path.sep)[0];
+  return first.startsWith(".") && first !== "..";
+};
+// ".." after a symlink means one thing to path.resolve and another to the system, so it is never accepted.
+const hasDotDot = (p) => p.split("/").includes("..");
+const allowedReal = (r) => !hiddenInHome(r) && !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
 const inRoots = (p) => allowedReal(realDeep(p));
 
 // A file or ref argument. A final symlink is not followed (git treats it as a link), every parent is.
@@ -166,6 +176,7 @@ function validate(args, cwd) {
   if (cmd === "clone") {
     if (pos.length !== 2 || paths.length) fail("clone: an address and a folder name are required");
     checkUrl(pos[0]);
+    if (hasDotDot(pos[1])) fail("\"..\" is not allowed in the clone folder: " + pos[1]);
     if (!inRoots(path.resolve(cwd, pos[1]))) fail("Path outside allowed folders: " + pos[1]);
     return parsed;
   }
@@ -269,7 +280,7 @@ function detail(args) {
 /* ---------- network commands may only name a configured remote (never a URL or a path) ---------- */
 const REMOTE_CMDS = new Set(["push", "pull", "fetch"]);
 function remoteNames(cwd) {
-  return new Promise((resolve) => execFile("git", ["remote"], { cwd, timeout: 5000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } },
+  return new Promise((resolve) => execFile("git", ["remote"], { cwd, timeout: 5000, env: { ...process.env, ...SAFE_GIT, GIT_OPTIONAL_LOCKS: "0" } },
     (err, out) => resolve(err ? [] : out.split("\n").map((x) => x.trim()).filter(Boolean))));
 }
 function tokenOk(given) {
@@ -334,6 +345,7 @@ async function runGit(data, res) {
   const input = data.input;
   try {
     if (typeof cwd !== "string" || !path.isAbsolute(cwd)) fail("cwd must be an absolute path");
+    if (hasDotDot(cwd)) fail("\"..\" is not allowed in the working folder");
     if (!fs.existsSync(cwd) || !inRoots(cwd)) {
       fail("Folder not allowed: " + cwd + (RESTRICTED ? `\nAllow it in Termux with: node gitbridge.js --allow "${cwd}" (then restart the bridge)` : "\nOnly your home folder and shared storage are allowed, and never folders that hold secrets."));
     }
@@ -359,6 +371,7 @@ async function runGit(data, res) {
   const cmd = args[0];
   const env = {
     ...process.env,
+    ...SAFE_GIT,
     GIT_PAGER: "cat", PAGER: "cat", GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0",
     GIT_EDITOR: "true", GIT_MERGE_AUTOEDIT: "no",
     GIT_ALLOW_PROTOCOL: "http:https:ssh:git:file",
@@ -439,6 +452,15 @@ const server = http.createServer((req, res) => {
     runGit(data, res);
   });
 });
+
+// safe.bareRepository is silently ignored by older git, so the bridge does not start with it.
+(function checkGit() {
+  let m = null;
+  try { m = /(\d+)\.(\d+)/.exec(execFileSync("git", ["--version"], { encoding: "utf8" })); } catch {}
+  if (m && (+m[1] > 2 || (+m[1] === 2 && +m[2] >= 38))) return;
+  console.error((m ? "Git " + m[0] + " is too old" : "git was not found") + ". The bridge needs Git 2.38 or newer. Run: pkg install git && pkg upgrade git");
+  process.exit(1);
+})();
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Git bridge v${VERSION} listening on 127.0.0.1:${PORT}`);

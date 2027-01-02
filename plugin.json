@@ -2,7 +2,7 @@
   "id": "com.krar.gitscm",
   "name": "Git SCM (Termux)",
   "main": "main.js",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "icon": "icon.png",
   "readme": "readme.md",
   "files": ["assets/source_control.svg"],

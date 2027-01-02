@@ -14,4 +14,5 @@ let readme = fs.readFileSync(at("readme.md"), "utf8");
 readme = swap(readme, /SHA-256 of the created file: `[0-9a-f]+`/, "SHA-256 of the created file: `" + sha + "`");
 readme = swap(readme, /cat > ~\/gitbridge\.js << 'GITBRIDGE_EOF'\n[\s\S]*?\nGITBRIDGE_EOF\n/, "cat > ~/gitbridge.js << 'GITBRIDGE_EOF'\n" + src + "GITBRIDGE_EOF\n");
 fs.writeFileSync(at("readme.md"), readme);
+fs.writeFileSync(at("gitbridge.js.sha256"), sha + "  gitbridge.js\n");
 console.log("bridge SHA-256:", sha);

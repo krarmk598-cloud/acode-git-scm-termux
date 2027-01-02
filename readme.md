@@ -6,7 +6,7 @@
 
 A full Source Control panel for [Acode](https://acode.foundation) that runs the **real `git` inside Termux** through a tiny local helper (`gitbridge.js`). Stage, commit, diff, branch, merge, resolve conflicts, stash, tag, blame and push, all from your phone, with a layout inspired by VS Code.
 
-> **Version 3.5.0** · Bridge **v6** · License MIT · Made by Krar
+> **Version 3.5.1** · Bridge **v7** · License MIT · Made by Krar
 
 ---
 
@@ -40,7 +40,7 @@ A full Source Control panel for [Acode](https://acode.foundation) that runs the 
 13. [Known limitations](#known-limitations)
 14. [Troubleshooting](#troubleshooting)
 15. [Credits and license](#credits-and-license)
-16. [Appendix: full source of gitbridge.js](#appendix-full-source-of-gitbridgejs-v6)
+16. [Appendix: full source of gitbridge.js](#appendix-full-source-of-gitbridgejs-v7)
 
 ---
 
@@ -58,8 +58,8 @@ Acode itself cannot run programs, so the plugin sends each git command to `gitbr
 | What | Needed |
 |---|---|
 | Acode | A version with plugin support (minVersionCode 290). Tested on **Acode 1.13.10** (CodeMirror editor, canvas renderer). |
-| Bridge | `gitbridge.js` **v6**. This plugin refuses older bridges, because they cannot prove who they are. |
-| Termux | With `git` and `nodejs` installed (`pkg install git nodejs`). Node 16 or newer. |
+| Bridge | `gitbridge.js` **v7**. This plugin refuses older bridges, because they have security holes. |
+| Termux | With `git` and `nodejs` installed (`pkg install git nodejs`). **Git 2.38 or newer**, Node 16 or newer. |
 | Storage | The project folder must be inside Termux home (`~`), `/storage/emulated/0` or `/sdcard`. Run `termux-setup-storage` once if you work on shared storage. |
 | Network | Only for push, pull, fetch and clone. |
 
@@ -86,7 +86,7 @@ The plugin needs this one extra file. Pick **one** way.
 
 **Or one setup command.** Tap **Copy setup command**, paste into Termux and press Enter. It creates the file, checks it is complete, and starts it. If it prints `FAILED`, the paste was cut off: use the save button instead.
 
-**Way A: one paste from this page.** Go to the [appendix](#appendix-full-source-of-gitbridgejs-v6) at the end of this page, copy the **whole** block (from `cat >` down to the last line `GITBRIDGE_EOF`), paste it into Termux and press Enter. The file is created in your home folder.
+**Way A: one paste from this page.** Go to the [appendix](#appendix-full-source-of-gitbridgejs-v7) at the end of this page, copy the **whole** block (from `cat >` down to the last line `GITBRIDGE_EOF`), paste it into Termux and press Enter. The file is created in your home folder.
 
 **Way B: with the editor.**
 ```bash
@@ -304,8 +304,8 @@ Files the bridge creates on your phone (all mode 600): `~/.minigit-token` (the t
 
 | | |
 |---|---|
-| Plugin id / version | `com.krar.gitscm` / 3.5.0 |
-| Bridge protocol | v6. The plugin will not send anything to an older bridge: it cannot prove who it is |
+| Plugin id / version | `com.krar.gitscm` / 3.5.1 |
+| Bridge protocol | v7. The plugin will not send anything to an older bridge: it cannot prove who it is |
 | Bridge | Node 16+, one file, no dependencies, 127.0.0.1 only, default port 8765 |
 | Request limits | 2 MB request body, 20 MB git output, timeouts 30 s (local), 120 s (network), 300 s (clone) |
 | Concurrency | 8 git processes at once, 64 queued, then HTTP 503 "busy" |
@@ -321,9 +321,9 @@ Files the bridge creates on your phone (all mode 600): `~/.minigit-token` (the t
 **Goal:** your projects stay on your phone, and nothing but you can use the bridge. The protections, in the order a request meets them:
 
 1. **Local only.** The bridge listens on `127.0.0.1`. The `Host` header is checked.
-2. **The bridge proves who it is.** Before the plugin sends the token or any credentials, the program on the port must answer a fresh random challenge with an HMAC that only a bridge knowing the token (and this port) can make. If another app grabbed the port while your bridge was off, it fails the check and receives **nothing**: no token, no commands, no passwords. A relay to the real bridge on another port fails too, because the proof is tied to the port. The plugin also refuses bridges older than v6, so a fake cannot pretend to be an old one.
+2. **The bridge proves who it is.** Before the plugin sends the token or any credentials, the program on the port must answer a fresh random challenge with an HMAC that only a bridge knowing the token (and this port) can make. If another app grabbed the port while your bridge was off, it fails the check and receives **nothing**: no token, no commands, no passwords. A relay to the real bridge on another port fails too, because the proof is tied to the port. The plugin also refuses bridges older than v7, so a fake cannot pretend to be an old one.
 3. **Token on every request** (128-bit random, stored in `~/.minigit-token` with mode 600, compared in constant time). Wrong tokens are **logged, slowed down more and more, and reported in Termux** after 5 tries in a minute. A correct token is never slowed.
-4. **Only the folders you allow.** With `node gitbridge.js --allow <folder>` the bridge works only inside those folders (a typo in the list allows nothing, never everything). Without it: your home folder and shared storage. Either way **secret folders are never reachable**: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.config/gh`, `~/.git-credentials`, `~/.netrc` and the bridge's own token, roots and log files.
+4. **Only the folders you allow.** With `node gitbridge.js --allow <folder>` the bridge works only inside those folders (a typo in the list allows nothing, never everything). Hidden folders directly in your home folder (such as `~/.config` and `~/.termux`) are always refused. Without it: your home folder and shared storage. Either way **secret folders are never reachable**: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.config/gh`, `~/.git-credentials`, `~/.netrc` and the bridge's own token, roots and log files.
 5. **A fixed list of git commands and options**, started without a shell (see the reference). `diff --no-index` only reads files inside the repository; `apply` only takes a patch on standard input, and git itself refuses paths outside the repo and inside `.git`.
 6. **Network commands must name a configured remote.** `push`, `pull` and `fetch` refuse a URL or a path, so a stolen token cannot send your repository to a server of the attacker's choice with a single command. (Adding a remote with `remote add` is still possible and is written to the log with its host.)
 7. **Limits.** 2 MB request body, 20 MB output, timeouts, at most 8 git processes at once.
@@ -356,7 +356,7 @@ MINIGIT_ROOTS=~/a:~/b node gitbridge.js      allowed folders for this run (also 
 
 | Request | Token | Answer |
 |---|---|---|
-| `GET /health` | no | `{ "ok": true, "version": 6 }` |
+| `GET /health` | no | `{ "ok": true, "version": 7 }` |
 | `GET /identity?nonce=<hex>` | no | `{ "proof": hex }` = HMAC-SHA-256 of `minigit-bridge-v1:<port>:<nonce>` keyed with the token |
 | `GET /info` | yes | `{ version, home, restricted, roots, sha256 }` |
 | `GET /audit?n=100` | yes | `{ lines: [ … ] }`, newest first (max 500) |
@@ -391,6 +391,13 @@ Each command has its own allow list in `gitbridge.js` (`POLICY`). An option must
 - HTTPS credentials are given only to the exact host git asks for, and only over `https`.
 
 ## Changelog
+
+### 3.5.1 (needs bridge v7)
+
+- Security: repositories hidden inside a normal folder are refused (`safe.bareRepository=explicit`).
+- Security: hidden folders directly in the home folder cannot be used as a working folder or clone target.
+- Security: `..` is refused in the working folder and clone target.
+- The bridge now needs **Git 2.38 or newer** and checks it at start.
 
 ### 3.5.0 (needs bridge v6)
 - Security: per-command allow list for git options; option values can no longer read files.
@@ -455,11 +462,12 @@ Each command has its own allow list in `gitbridge.js` (`POLICY`). An option must
 | Problem | What to do |
 |---|---|
 | "The Git bridge is not running" | In Termux run `node gitbridge.js`. Check the port in Settings. |
-| "Your gitbridge.js is too old" | Replace `gitbridge.js` with the v6 file and restart it. |
+| "Your gitbridge.js is too old" | Replace `gitbridge.js` with the v7 file and restart it. |
 | "did not prove that it knows your token" | The token is wrong (copy it again from Termux) or another app is using the port. Nothing was sent. Stop the other app or change the port on both sides. |
 | "is not in the bridge's allowed folders" | Run the command shown in the panel (`node gitbridge.js --allow "<folder>"`), restart the bridge, tap Try again. |
 | "Bad token" | Copy the token again from Termux (`cat ~/.minigit-token`) and paste it in **Bridge token…**. |
 | "git is not installed" | `pkg install git` |
+| The bridge says Git is too old | `pkg upgrade git` (2.38 or newer is needed), then start the bridge again. |
 | "Folder not allowed" | Without `--allow`: the project must be under `~`, `/storage/emulated/0` or `/sdcard` and not in a secret folder. With `--allow`: add it as above. |
 | "dubious ownership" | Choose to trust the folder when asked, or run `git config --global --add safe.directory '*'`. |
 | "Author identity unknown" | Use **Set name and email…** in the repository menu. |
@@ -478,17 +486,17 @@ The layout and feature set were inspired by the Acode Git plugin by Diki Djatar 
 
 ---
 
-## Appendix: full source of gitbridge.js (v6)
+## Appendix: full source of gitbridge.js (v7)
 
 Copy the **whole** block and paste it into Termux, then press Enter. It writes the file `~/gitbridge.js`. Start it with `node ~/gitbridge.js`.
 
-SHA-256 of the created file: `27ba4fdc70b8e556fcf6045350bac44622a5e85f37ec9ba18bed18c0fce8dad9`
+SHA-256 of the created file: `30f3dd004355c4ba1af5b2b99b915ccb28c8222a33a1001475b8b4b38aeb0ee4`
 
 ````bash
 cat > ~/gitbridge.js << 'GITBRIDGE_EOF'
 #!/usr/bin/env node
 /*
- * Git bridge v6 — runs in Termux, zero dependencies.
+ * Git bridge v7 — runs in Termux, zero dependencies.
  *   node gitbridge.js                 start (prints the token)
  *   node gitbridge.js --new-token     create a fresh token, then start
  *   node gitbridge.js --allow <dir>   only work inside the folders you allow (can be repeated)
@@ -508,15 +516,18 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-const { execFile } = require("child_process");
+const { execFile, execFileSync } = require("child_process");
 
-const VERSION = 6;
+const VERSION = 7;
 const PORT = parseInt(process.env.MINIGIT_PORT || "8765", 10);
 const HOME = os.homedir();
 const TOKEN_FILE = path.join(HOME, ".minigit-token");
 const MAX_BODY = 2 * 1024 * 1024;
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+// A folder holding HEAD, config, objects and refs is a repository to git, and its config can run commands.
+// Refuse such repositories unless they are named explicitly (which the bridge never does). Needs Git 2.38+.
+const SAFE_GIT = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "safe.bareRepository", GIT_CONFIG_VALUE_0: "explicit" };
 const ROOTS_FILE = path.join(HOME, ".minigit-roots");
 const AUDIT_FILE = path.join(HOME, ".minigit-audit.log");
 const expandHome = (p) => (p === "~" ? HOME : p.startsWith("~/") ? path.join(HOME, p.slice(2)) : p);
@@ -599,7 +610,14 @@ const within = (p, dir) => p === dir || p.startsWith(dir.endsWith(path.sep) ? di
 function realDeep(p) {
   try { return fs.realpathSync(p); } catch { const d = path.dirname(p); return d === p ? p : path.join(realDeep(d), path.basename(p)); }
 }
-const allowedReal = (r) => !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
+// Hidden folders directly in the home folder (~/.config, ~/.termux, ...) hold settings that can run commands.
+const hiddenInHome = (r) => {
+  const first = path.relative(real(HOME), r).split(path.sep)[0];
+  return first.startsWith(".") && first !== "..";
+};
+// ".." after a symlink means one thing to path.resolve and another to the system, so it is never accepted.
+const hasDotDot = (p) => p.split("/").includes("..");
+const allowedReal = (r) => !hiddenInHome(r) && !SENSITIVE.some((s) => within(r, s)) && ALLOWED_ROOTS.some((root) => within(r, root));
 const inRoots = (p) => allowedReal(realDeep(p));
 
 // A file or ref argument. A final symlink is not followed (git treats it as a link), every parent is.
@@ -654,6 +672,7 @@ function validate(args, cwd) {
   if (cmd === "clone") {
     if (pos.length !== 2 || paths.length) fail("clone: an address and a folder name are required");
     checkUrl(pos[0]);
+    if (hasDotDot(pos[1])) fail("\"..\" is not allowed in the clone folder: " + pos[1]);
     if (!inRoots(path.resolve(cwd, pos[1]))) fail("Path outside allowed folders: " + pos[1]);
     return parsed;
   }
@@ -757,7 +776,7 @@ function detail(args) {
 /* ---------- network commands may only name a configured remote (never a URL or a path) ---------- */
 const REMOTE_CMDS = new Set(["push", "pull", "fetch"]);
 function remoteNames(cwd) {
-  return new Promise((resolve) => execFile("git", ["remote"], { cwd, timeout: 5000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } },
+  return new Promise((resolve) => execFile("git", ["remote"], { cwd, timeout: 5000, env: { ...process.env, ...SAFE_GIT, GIT_OPTIONAL_LOCKS: "0" } },
     (err, out) => resolve(err ? [] : out.split("\n").map((x) => x.trim()).filter(Boolean))));
 }
 function tokenOk(given) {
@@ -822,6 +841,7 @@ async function runGit(data, res) {
   const input = data.input;
   try {
     if (typeof cwd !== "string" || !path.isAbsolute(cwd)) fail("cwd must be an absolute path");
+    if (hasDotDot(cwd)) fail("\"..\" is not allowed in the working folder");
     if (!fs.existsSync(cwd) || !inRoots(cwd)) {
       fail("Folder not allowed: " + cwd + (RESTRICTED ? `\nAllow it in Termux with: node gitbridge.js --allow "${cwd}" (then restart the bridge)` : "\nOnly your home folder and shared storage are allowed, and never folders that hold secrets."));
     }
@@ -847,6 +867,7 @@ async function runGit(data, res) {
   const cmd = args[0];
   const env = {
     ...process.env,
+    ...SAFE_GIT,
     GIT_PAGER: "cat", PAGER: "cat", GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0",
     GIT_EDITOR: "true", GIT_MERGE_AUTOEDIT: "no",
     GIT_ALLOW_PROTOCOL: "http:https:ssh:git:file",
@@ -927,6 +948,15 @@ const server = http.createServer((req, res) => {
     runGit(data, res);
   });
 });
+
+// safe.bareRepository is silently ignored by older git, so the bridge does not start with it.
+(function checkGit() {
+  let m = null;
+  try { m = /(\d+)\.(\d+)/.exec(execFileSync("git", ["--version"], { encoding: "utf8" })); } catch {}
+  if (m && (+m[1] > 2 || (+m[1] === 2 && +m[2] >= 38))) return;
+  console.error((m ? "Git " + m[0] + " is too old" : "git was not found") + ". The bridge needs Git 2.38 or newer. Run: pkg install git && pkg upgrade git");
+  process.exit(1);
+})();
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Git bridge v${VERSION} listening on 127.0.0.1:${PORT}`);
